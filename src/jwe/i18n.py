@@ -116,6 +116,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.label.not_ready": "Fill in required fields",
         "status.counter.issues_n": "Issues: {n}",
         "status.counter.worklogs_n": "Worklogs: {n}",
+        "status.counter.issues_unit": "Issues",
+        "status.counter.worklogs_unit": "Worklogs",
+        "status.result.done": "Export done",
         # ----------------------------------------------------------------- dialog.*
         "dialog.close_during_export.title": "Export running",
         "dialog.close_during_export.text": "Export is running. Cancel and close?",
@@ -214,6 +217,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "status.label.not_ready": "Pflichtfelder ausfüllen",
         "status.counter.issues_n": "Vorgänge: {n}",
         "status.counter.worklogs_n": "Worklogs: {n}",
+        "status.counter.issues_unit": "Vorgänge",
+        "status.counter.worklogs_unit": "Worklogs",
+        "status.result.done": "Export fertig",
         # ----------------------------------------------------------------- dialog.*
         "dialog.close_during_export.title": "Export läuft",
         "dialog.close_during_export.text": "Export läuft. Abbrechen und schließen?",

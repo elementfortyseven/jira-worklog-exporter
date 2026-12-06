@@ -27,7 +27,7 @@ class TestRuntimeLanguageSwitch:
 
         auth_title_de = main_window._auth_card.title()
         export_btn_de = main_window.status_widget.export_btn.text()
-        counter_de = main_window.status_widget.issue_label.text()
+        counter_de = main_window.status_widget._issue_counter.unit_lbl.text()
         placeholder_de = main_window.user_search_widget.search_field.placeholderText()
 
         main_window.title_bar.en_btn.click()
@@ -35,9 +35,9 @@ class TestRuntimeLanguageSwitch:
 
         assert main_window._auth_card.title() == t("section.auth.title", "en")
         assert main_window.status_widget.export_btn.text() == t("status.btn.export", "en")
-        assert main_window.status_widget.issue_label.text() == t(
-            "status.counter.issues_n", "en", n=0
-        )
+        assert main_window.status_widget._issue_counter.unit_lbl.text() == t(
+            "status.counter.issues_unit", "en"
+        ).upper()
         assert main_window.user_search_widget.search_field.placeholderText() == t(
             "user_search.search.placeholder", "en"
         )
@@ -45,7 +45,7 @@ class TestRuntimeLanguageSwitch:
         # Each changed — German != English for all four.
         assert main_window._auth_card.title() != auth_title_de
         assert main_window.status_widget.export_btn.text() != export_btn_de
-        assert main_window.status_widget.issue_label.text() != counter_de
+        assert main_window.status_widget._issue_counter.unit_lbl.text() != counter_de
         assert main_window.user_search_widget.search_field.placeholderText() != placeholder_de
 
     def test_diagnostic_text_invariant_on_toggle(
