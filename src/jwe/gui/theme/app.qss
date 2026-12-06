@@ -514,3 +514,65 @@ QLabel#userListEmpty {
     font-size: 11px;
     background: transparent;
 }
+
+/* ---- Export footer (JWE-39) ---- */
+QWidget#exportFooter {
+    background: %(bg.window)s;
+    border-top: 1px solid %(line.hairline)s;
+}
+QLabel#counterN {
+    font-family: %(font.mono)s;
+    font-size: 19px;
+    font-weight: 600;
+    color: %(accent.base)s;
+    background: transparent;
+}
+QLabel#counterL {
+    font-family: %(font.mono)s;
+    font-size: 10px;
+    color: %(text.tertiary)s;
+    background: transparent;
+}
+QProgressBar#exportProgress {
+    background: %(bg.input)s;
+    border: none;
+    border-radius: 999px;
+    max-height: 6px;
+}
+QProgressBar#exportProgress::chunk {
+    background: %(accent.base)s;
+    border-radius: 999px;
+}
+QTextEdit#exportLog {
+    background: %(bg.input)s;
+    border: 1px solid %(line.hairline)s;
+    border-radius: %(radius.control)s;
+    font-family: %(font.mono)s;
+    font-size: 11px;
+    color: %(text.secondary)s;
+}
+QLabel#resultBadge {
+    background: rgba(52,211,153,0.15);
+    border: 1px solid rgba(52,211,153,0.5);
+    border-radius: 11px;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 22px;
+    max-height: 22px;
+    color: %(status.ok)s;
+    font-size: 11px;
+    font-weight: 700;
+}
+QLabel#resultDone {
+    font-family: %(font.mono)s;
+    font-size: 12px;
+    font-weight: 600;
+    color: %(status.ok)s;
+    background: transparent;
+}
+QLabel#resultPath {
+    font-family: %(font.mono)s;
+    font-size: 11px;
+    color: %(text.tertiary)s;
+    background: transparent;
+}
