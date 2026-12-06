@@ -164,6 +164,10 @@ class Chip(QFrame):
             self._spinner.stop()
         self.style().unpolish(self)
         self.style().polish(self)
+        # The label's color rule is a descendant selector on the chip's
+        # variant; Qt does not re-polish children, so do it explicitly.
+        self._label.style().unpolish(self._label)
+        self._label.style().polish(self._label)
 
     def set_motion_enabled(self, enabled: bool) -> None:
         """Allow or forbid the spinner rotation (reduced-motion switch)."""

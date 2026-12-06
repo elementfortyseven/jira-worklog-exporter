@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.resources
 from collections.abc import Generator
 
 import pytest
+from PySide6.QtGui import QPalette
 
 from jwe.gui.motion import SPINNER_MS
+from jwe.gui.theme.tokens import Accent, Status, Text, qss_vars
 from jwe.gui.widgets.chip import Chip
 
 # ---------------------------------------------------------------------------
@@ -223,3 +226,53 @@ class TestSpinnerReducedMotion:
         animated = chip.sizeHint()
         chip.set_motion_enabled(False)
         assert chip.sizeHint() == animated
+
+
+# ---------------------------------------------------------------------------
+# Label color follows the variant (bugfix: label was never re-polished)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def themed_chip(qtbot) -> Chip:
+    """Chip carrying the real app stylesheet, so variant rules resolve."""
+    template = (
+        importlib.resources.files("jwe.gui.theme").joinpath("app.qss").read_text(encoding="utf-8")
+    )
+    w = Chip()
+    w.setStyleSheet(template % qss_vars())
+    qtbot.addWidget(w)
+    w.ensurePolished()
+    w._label.ensurePolished()
+    return w
+
+
+def _label_color(chip: Chip) -> str:
+    return chip._label.palette().color(QPalette.ColorRole.WindowText).name().upper()
+
+
+class TestLabelColorFollowsVariant:
+    def test_neutral_label_uses_secondary_text(self, themed_chip: Chip) -> None:
+        assert _label_color(themed_chip) == Text.SECONDARY
+
+    def test_ok_label_uses_status_ok(self, themed_chip: Chip) -> None:
+        themed_chip.set_state("ok", "Ready")
+        assert _label_color(themed_chip) == Status.OK
+
+    def test_error_label_uses_status_err(self, themed_chip: Chip) -> None:
+        themed_chip.set_state("error", "Error")
+        assert _label_color(themed_chip) == Status.ERR
+
+    def test_testing_label_uses_accent(self, themed_chip: Chip) -> None:
+        themed_chip.set_state("testing", "Testing")
+        assert _label_color(themed_chip) == Accent.BASE
+
+    def test_switching_ok_to_error_recolors_label(self, themed_chip: Chip) -> None:
+        themed_chip.set_state("ok", "Ready")
+        themed_chip.set_state("error", "Error")
+        assert _label_color(themed_chip) == Status.ERR
+
+    def test_neutral_after_ok_restores_secondary_text(self, themed_chip: Chip) -> None:
+        themed_chip.set_state("ok", "Ready")
+        themed_chip.set_state("neutral", "3 selected")
+        assert _label_color(themed_chip) == Text.SECONDARY
