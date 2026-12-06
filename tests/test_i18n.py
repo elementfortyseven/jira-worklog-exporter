@@ -136,10 +136,17 @@ def test_auth_status_discovery_failed_resolves() -> None:
     "filter.label.to",
     "filter.label.projects",
     "filter.project_keys.placeholder",
+    "filter.chip.remove",
 ])
 def test_filter_keys_resolve(key: str, lang: str) -> None:
     result = t(key, lang)
     assert isinstance(result, str) and result
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_filter_chip_remove_resolves(lang: str) -> None:
+    result = t("filter.chip.remove", lang, project="PROJ")
+    assert "PROJ" in result
 
 
 @pytest.mark.parametrize("lang", ["en", "de"])

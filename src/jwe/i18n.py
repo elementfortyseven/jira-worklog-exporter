@@ -91,6 +91,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "filter.label.to": "To",
         "filter.label.projects": "Projects",
         "filter.project_keys.placeholder": "PROJ, SUPP (optional)",
+        "filter.chip.remove": "Remove {project}",
         # ---------------------------------------------------------------- output.*
         "output.label.output_dir": "Output Dir",
         "output.label.delimiter": "Delimiter",
@@ -198,6 +199,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "filter.label.to": "Bis",
         "filter.label.projects": "Projekte",
         "filter.project_keys.placeholder": "PROJ, SUPP (optional)",
+        "filter.chip.remove": "{project} entfernen",
         # ---------------------------------------------------------------- output.*
         "output.label.output_dir": "Ausgabeverzeichnis",
         "output.label.delimiter": "Trennzeichen",

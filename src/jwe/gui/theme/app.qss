@@ -515,6 +515,37 @@ QLabel#userListEmpty {
     background: transparent;
 }
 
+/* ---- Project chips (JWE-38 Commit B): pill per key in the filter card. ---- */
+/* Prototype .pchip border is accent at 0.3 alpha; no such token exists, so  */
+/* the existing #sectionIcon border literal (0.22) is reused (JWE-55 gap).   */
+QWidget#projectChips {
+    background: transparent;
+}
+/* Radius = half of the fixed 24px chip height (_CHIP_HEIGHT in filter.py): */
+/* Qt ignores radii larger than the widget, so "999px" would draw square.   */
+QFrame#projectChip {
+    background: rgba(34,211,238,0.08);
+    border: 1px solid rgba(34,211,238,0.22);
+    border-radius: 12px;
+}
+QFrame#projectChip QLabel#projectChipLabel {
+    font-family: %(font.mono)s;
+    font-size: 11px;
+    color: %(accent.base)s;
+    background: transparent;
+}
+QFrame#projectChip QToolButton#projectChipRemove {
+    background: transparent;
+    border: none;
+    padding: 0px;
+}
+QFrame#projectChip[invalid="true"] {
+    border-color: %(status.err)s;
+}
+QFrame#projectChip[invalid="true"] QLabel#projectChipLabel {
+    color: %(status.err)s;
+}
+
 /* ---- Export footer (JWE-39) ---- */
 QWidget#exportFooter {
     background: %(bg.window)s;
