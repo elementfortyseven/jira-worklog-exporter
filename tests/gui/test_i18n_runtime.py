@@ -38,8 +38,10 @@ class TestRuntimeLanguageSwitch:
         assert main_window.status_widget.issue_label.text() == t(
             "status.counter.issues_n", "en", n=0
         )
+        # user_search_widget starts disconnected (no search_fn until a
+        # connection test succeeds), so it shows the disconnected wording (JWE-38).
         assert main_window.user_search_widget.search_field.placeholderText() == t(
-            "user_search.search.placeholder", "en"
+            "user_search.search.placeholder_disconnected", "en"
         )
 
         # Each changed — German != English for all four.

@@ -443,6 +443,42 @@ class TestIdentityStripWiring:
 # ---------------------------------------------------------------------------
 
 
+class TestSelectedChipWiring:
+    """JWE-38 Commit A: 'N selected' chip on the users card head-slot."""
+
+    @staticmethod
+    def _add_selected(mw: MainWindow, account_id: str) -> None:
+        item = QListWidgetItem()
+        item.setData(Qt.ItemDataRole.UserRole, account_id)
+        mw.user_search_widget.selected_list.addItem(item)
+
+    def test_hidden_when_nothing_selected(self, main_window: MainWindow) -> None:
+        assert main_window.selected_chip.isHidden()
+
+    def test_shown_after_selection_changed_with_one_selected(self, main_window: MainWindow) -> None:
+        self._add_selected(main_window, "acc-1")
+        main_window.user_search_widget.selection_changed.emit()
+        assert not main_window.selected_chip.isHidden()
+
+    def test_label_reflects_selected_count(self, main_window: MainWindow) -> None:
+        self._add_selected(main_window, "acc-1")
+        self._add_selected(main_window, "acc-2")
+        main_window.user_search_widget.selection_changed.emit()
+        assert "2" in main_window.selected_chip._label.text()
+
+    def test_hidden_again_after_all_removed(self, main_window: MainWindow) -> None:
+        self._add_selected(main_window, "acc-1")
+        main_window.user_search_widget.selection_changed.emit()
+        main_window.user_search_widget.selected_list.clear()
+        main_window.user_search_widget.selection_changed.emit()
+        assert main_window.selected_chip.isHidden()
+
+    def test_stays_hidden_without_any_signal(self, main_window: MainWindow) -> None:
+        self._add_selected(main_window, "acc-1")
+        # No selection_changed emitted: chip must not update on its own.
+        assert main_window.selected_chip.isHidden()
+
+
 class TestTitleBarSetMaximized:
     """set_maximized swaps win_max_btn between the maximize and restore icons."""
 

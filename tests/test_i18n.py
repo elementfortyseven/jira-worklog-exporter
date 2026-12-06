@@ -161,15 +161,25 @@ def test_output_keys_resolve(key: str, lang: str) -> None:
 @pytest.mark.parametrize("lang", ["en", "de"])
 @pytest.mark.parametrize("key", [
     "user_search.search.placeholder",
+    "user_search.search.placeholder_disconnected",
     "user_search.btn.add_one",
     "user_search.btn.add_all",
     "user_search.btn.rem_one",
     "user_search.btn.rem_all",
     "user_search.status.searching",
+    "user_search.empty.type_to_search",
+    "user_search.empty.no_results",
+    "user_search.empty.none_selected",
 ])
 def test_user_search_keys_resolve(key: str, lang: str) -> None:
     result = t(key, lang)
     assert isinstance(result, str) and result
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_users_count_selected_resolves(lang: str) -> None:
+    result = t("users.count_selected", lang, n=3)
+    assert "3" in result
 
 
 @pytest.mark.parametrize("lang", ["en", "de"])

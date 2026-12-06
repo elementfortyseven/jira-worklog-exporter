@@ -102,11 +102,17 @@ STRINGS: dict[str, dict[str, str]] = {
         "output.browse_dialog.title": "Select output directory",
         # ------------------------------------------------------------- user_search.*
         "user_search.search.placeholder": "Search users...",
+        "user_search.search.placeholder_disconnected": "Connect to search users",
         "user_search.btn.add_one": ">",
         "user_search.btn.add_all": ">>",
         "user_search.btn.rem_one": "<",
         "user_search.btn.rem_all": "<<",
         "user_search.status.searching": "Searching...",
+        "user_search.empty.type_to_search": "Type to search",
+        "user_search.empty.no_results": "No users found",
+        "user_search.empty.none_selected": "No users selected",
+        # -------------------------------------------------------------------- users.*
+        "users.count_selected": "{n} selected",
         # ----------------------------------------------------------------- status.*
         "status.btn.export": "Start Export",
         "status.btn.cancel": "Cancel",
@@ -200,11 +206,17 @@ STRINGS: dict[str, dict[str, str]] = {
         "output.browse_dialog.title": "Ausgabeverzeichnis auswählen",
         # ------------------------------------------------------------- user_search.*
         "user_search.search.placeholder": "Benutzer suchen...",
+        "user_search.search.placeholder_disconnected": "Verbindung erforderlich, um zu suchen",
         "user_search.btn.add_one": ">",
         "user_search.btn.add_all": ">>",
         "user_search.btn.rem_one": "<",
         "user_search.btn.rem_all": "<<",
         "user_search.status.searching": "Suche läuft...",
+        "user_search.empty.type_to_search": "Zum Suchen tippen",
+        "user_search.empty.no_results": "Keine Benutzer gefunden",
+        "user_search.empty.none_selected": "Keine Benutzer ausgewählt",
+        # -------------------------------------------------------------------- users.*
+        "users.count_selected": "{n} ausgewählt",
         # ----------------------------------------------------------------- status.*
         "status.btn.export": "Export starten",
         "status.btn.cancel": "Abbrechen",

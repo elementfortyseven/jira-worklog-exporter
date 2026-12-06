@@ -43,6 +43,7 @@ import jwe.service as _default_svc
 from jwe.config import ColumnProfile, ExportConfig
 from jwe.gui.theme.tokens import WINDOW_SHADOW
 from jwe.gui.widgets.auth import AuthWidget
+from jwe.gui.widgets.chip import Chip
 from jwe.gui.widgets.filter import FilterWidget
 from jwe.gui.widgets.identity_strip import IdentityStrip
 from jwe.gui.widgets.output import OutputWidget
@@ -245,6 +246,9 @@ class MainWindow(QMainWindow):
             "02", "users", "section.user_search.title", "section.users.subtitle"
         )
         self._users_card.content_layout().addWidget(self.user_search_widget)
+        self.selected_chip = Chip()
+        self.selected_chip.hide()
+        self._users_card.set_head_widget(self.selected_chip)
         content_layout.addWidget(self._users_card)
 
         self._filter_card = SectionCard(
@@ -275,6 +279,9 @@ class MainWindow(QMainWindow):
         self.user_search_widget.selection_changed.connect(self._update_export_btn)
         self.filter_widget.validation_changed.connect(self._update_export_btn)
         self.output_widget.validation_changed.connect(self._update_export_btn)
+
+        self.user_search_widget.selection_changed.connect(self._update_selected_chip)
+        self._update_selected_chip()
 
         self.auth_widget.connection_verified.connect(self._on_connection_verified)
         self.auth_widget.connection_invalidated.connect(self._on_connection_invalidated)
@@ -729,6 +736,11 @@ class MainWindow(QMainWindow):
         else:
             self.status_widget.set_status_text(t("status.label.not_ready", self._lang))
 
+    def _update_selected_chip(self) -> None:
+        count = len(self.user_search_widget.get_selected_account_ids())
+        self.selected_chip.set_state("neutral", t("users.count_selected", self._lang, n=count))
+        self.selected_chip.setVisible(count > 0)
+
     # ------------------------------------------------------------------
     # Language selection
     # ------------------------------------------------------------------
@@ -754,3 +766,4 @@ class MainWindow(QMainWindow):
         self.output_widget.retranslate_ui(lang)
         self.status_widget.retranslate_ui(lang)
         self._update_export_btn()
+        self._update_selected_chip()

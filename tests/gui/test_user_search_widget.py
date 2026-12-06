@@ -6,11 +6,18 @@ from collections.abc import Generator
 from unittest.mock import MagicMock
 
 import pytest
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QListWidgetItem
+from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtWidgets import QListWidgetItem, QStyleOptionViewItem
 
 from jwe.api.user import User
-from jwe.gui.widgets.user_search import UserSearchWidget
+from jwe.gui.widgets.user_search import (
+    _EMAIL_ROLE,
+    _INITIALS_ROLE,
+    _NAME_ROLE,
+    UserRowDelegate,
+    UserSearchWidget,
+)
+from jwe.i18n import DEFAULT_LANG, t
 
 # ---------------------------------------------------------------------------
 # Fake data
@@ -512,6 +519,144 @@ class TestIsValid:
         assert widget.is_valid() is True
         qtbot.mouseClick(widget.btn_rem_all, Qt.MouseButton.LeftButton)
         assert widget.is_valid() is False
+
+
+# ---------------------------------------------------------------------------
+# set_search_fn -- JWE-38 Commit A (field enable state + placeholder wording)
+# ---------------------------------------------------------------------------
+
+
+class TestSetSearchFn:
+    def test_none_disables_search_field(self, widget: UserSearchWidget) -> None:
+        widget.set_search_fn(None)
+        assert widget.search_field.isEnabled() is False
+
+    def test_none_shows_disconnected_placeholder(self, widget: UserSearchWidget) -> None:
+        widget.set_search_fn(None)
+        assert widget.search_field.placeholderText() == t(
+            "user_search.search.placeholder_disconnected", DEFAULT_LANG
+        )
+
+    def test_fn_set_enables_search_field(
+        self, widget: UserSearchWidget, mock_search_fn: MagicMock
+    ) -> None:
+        widget.set_search_fn(None)
+        widget.set_search_fn(mock_search_fn)
+        assert widget.search_field.isEnabled() is True
+
+    def test_fn_set_shows_normal_placeholder(
+        self, widget: UserSearchWidget, mock_search_fn: MagicMock
+    ) -> None:
+        widget.set_search_fn(None)
+        widget.set_search_fn(mock_search_fn)
+        assert widget.search_field.placeholderText() == t(
+            "user_search.search.placeholder", DEFAULT_LANG
+        )
+
+
+# ---------------------------------------------------------------------------
+# Item data roles -- name/email/initials alongside account_id
+# ---------------------------------------------------------------------------
+
+
+class TestItemDataRoles:
+    def test_on_search_results_sets_account_id(self, widget: UserSearchWidget) -> None:
+        _populate_results(widget, [_ALICE])
+        item = widget.results_list.item(0)
+        assert item is not None
+        assert item.data(Qt.ItemDataRole.UserRole) == "acc-alice"
+
+    def test_on_search_results_sets_name_role(self, widget: UserSearchWidget) -> None:
+        _populate_results(widget, [_ALICE])
+        item = widget.results_list.item(0)
+        assert item is not None
+        assert item.data(_NAME_ROLE) == "Alice Smith"
+
+    def test_on_search_results_sets_email_role(self, widget: UserSearchWidget) -> None:
+        _populate_results(widget, [_ALICE])
+        item = widget.results_list.item(0)
+        assert item is not None
+        assert item.data(_EMAIL_ROLE) == "alice@example.com"
+
+    def test_on_search_results_sets_initials_role(self, widget: UserSearchWidget) -> None:
+        _populate_results(widget, [_ALICE])
+        item = widget.results_list.item(0)
+        assert item is not None
+        assert item.data(_INITIALS_ROLE) == "AS"
+
+    def test_copy_item_preserves_roles_on_add_one(self, qtbot, widget: UserSearchWidget) -> None:
+        _populate_results(widget, [_ALICE])
+        widget.results_list.setCurrentRow(0)
+        qtbot.mouseClick(widget.btn_add_one, Qt.MouseButton.LeftButton)
+        item = widget.selected_list.item(0)
+        assert item is not None
+        assert item.data(_NAME_ROLE) == "Alice Smith"
+        assert item.data(_EMAIL_ROLE) == "alice@example.com"
+        assert item.data(_INITIALS_ROLE) == "AS"
+
+
+# ---------------------------------------------------------------------------
+# UserRowDelegate
+# ---------------------------------------------------------------------------
+
+
+class TestUserRowDelegate:
+    def test_size_hint_height_is_52(self, widget: UserSearchWidget) -> None:
+        _populate_results(widget, [_ALICE])
+        index = widget.results_list.model().index(0, 0)
+        option = QStyleOptionViewItem()
+        option.rect = QRect(0, 0, 200, 20)
+        delegate = widget.results_list.itemDelegate()
+        assert isinstance(delegate, UserRowDelegate)
+        assert delegate.sizeHint(option, index).height() == 52
+
+
+# ---------------------------------------------------------------------------
+# Empty-state overlays
+# ---------------------------------------------------------------------------
+
+
+class TestEmptyStateOverlays:
+    def test_selected_overlay_visible_when_empty(self, widget: UserSearchWidget) -> None:
+        assert widget._selected_empty_label.isHidden() is False
+
+    def test_selected_overlay_text_is_none_selected(self, widget: UserSearchWidget) -> None:
+        assert widget._selected_empty_label.text() == t(
+            "user_search.empty.none_selected", DEFAULT_LANG
+        )
+
+    def test_selected_overlay_hidden_when_populated(self, widget: UserSearchWidget) -> None:
+        _add_to_selected(widget, _ALICE)
+        widget._update_empty_states()
+        assert widget._selected_empty_label.isHidden() is True
+
+    def test_results_overlay_visible_initially(self, widget: UserSearchWidget) -> None:
+        assert widget._results_empty_label.isHidden() is False
+
+    def test_results_overlay_text_type_to_search_when_connected_and_no_query(
+        self, widget: UserSearchWidget
+    ) -> None:
+        assert widget._results_empty_label.text() == t(
+            "user_search.empty.type_to_search", DEFAULT_LANG
+        )
+        assert widget._results_empty_label.text() != t("user_search.empty.no_results", DEFAULT_LANG)
+
+    def test_results_overlay_text_disconnected(self, widget: UserSearchWidget) -> None:
+        widget.set_search_fn(None)
+        assert widget._results_empty_label.text() == t(
+            "user_search.search.placeholder_disconnected", DEFAULT_LANG
+        )
+
+    def test_results_overlay_text_no_results_after_empty_search(
+        self, widget: UserSearchWidget
+    ) -> None:
+        widget.search_field.setText("xyz")
+        widget._on_search_results([])
+        assert widget._results_empty_label.text() == t("user_search.empty.no_results", DEFAULT_LANG)
+
+    def test_results_overlay_hidden_when_populated(self, widget: UserSearchWidget) -> None:
+        _populate_results(widget, [_ALICE])
+        assert widget._results_empty_label.isHidden() is True
 
 
 # ---------------------------------------------------------------------------

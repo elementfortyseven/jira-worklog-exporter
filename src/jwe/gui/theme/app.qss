@@ -494,3 +494,23 @@ QLabel#chipSpinner {
     border-top-color: %(accent.base)s;
     border-radius: 6px;
 }
+
+/* ---- User list (JWE-38 Commit A): container + scrollbar only.        ---- */
+/* Row content (avatar/name/email/hover/selected) is delegate-painted.  ---- */
+QListWidget#userList {
+    padding: 4px;
+}
+QListWidget#userList::item {
+    padding: 0px;
+    border: none;
+}
+QListWidget#userList::item:selected,
+QListWidget#userList::item:hover {
+    background: transparent;
+}
+QLabel#userListEmpty {
+    color: %(text.tertiary)s;
+    font-family: %(font.mono)s;
+    font-size: 11px;
+    background: transparent;
+}
