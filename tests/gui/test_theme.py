@@ -294,11 +294,16 @@ def test_qss_template_renders_without_leftover_placeholders() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _qss_radius_px(selector: str) -> int:
-    """Return the px border-radius of the app.qss block whose selector is exactly *selector*."""
+def _qss_block(selector: str) -> str:
+    """Return the body of the app.qss block whose selector is exactly *selector*."""
     block = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", _load_qss_template())
     assert block is not None, f"no QSS block for {selector}"
-    radius = re.search(r"border-radius:\s*(\d+)px", block.group(1))
+    return block.group(1)
+
+
+def _qss_radius_px(selector: str) -> int:
+    """Return the px border-radius of the app.qss block whose selector is exactly *selector*."""
+    radius = re.search(r"border-radius:\s*(\d+)px", _qss_block(selector))
     assert radius is not None, f"no px border-radius in {selector}"
     return int(radius.group(1))
 
@@ -376,6 +381,31 @@ def test_export_progress_chunk_radius_is_half_bar_height(qtbot: Any) -> None:
     w = StatusWidget()
     qtbot.addWidget(w)
     assert _qss_radius_px("QProgressBar#exportProgress::chunk") * 2 == _fixed_height(w.progress_bar)
+
+
+# ---------------------------------------------------------------------------
+# Hidden auth-mode radio indicator -- a 0x0 ::indicator rule with no border,
+# background or image of its own is handed back to Fusion, which still paints
+# a 1px dot. The rule must carry its own border and background so the
+# stylesheet draws it (invisibly). Visual check: offscreen render, not a
+# pixel test (font/platform dependent).
+# ---------------------------------------------------------------------------
+
+_AUTH_INDICATOR = "QRadioButton#authModeBtn::indicator"
+
+
+def test_auth_mode_indicator_is_zero_size() -> None:
+    block = _qss_block(_AUTH_INDICATOR)
+    assert re.search(r"width:\s*0px", block)
+    assert re.search(r"height:\s*0px", block)
+
+
+def test_auth_mode_indicator_has_own_border() -> None:
+    assert re.search(r"border:\s*none", _qss_block(_AUTH_INDICATOR))
+
+
+def test_auth_mode_indicator_has_own_background() -> None:
+    assert re.search(r"background:\s*transparent", _qss_block(_AUTH_INDICATOR))
 
 
 # ---------------------------------------------------------------------------

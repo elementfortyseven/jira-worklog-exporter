@@ -373,10 +373,15 @@ QRadioButton#authModeBtn:checked {
     color: %(accent.ink)s;
     font-weight: 600;
 }
+/* Size 0 alone is not enough: with no border/background/image of its own the */
+/* indicator is handed back to Fusion, which still paints a 1px dot on 0x0.   */
+/* An explicit border + background makes the stylesheet draw it (invisibly).  */
 QRadioButton#authModeBtn::indicator {
     width: 0px;
     height: 0px;
     margin: 0px;
+    border: none;
+    background: transparent;
 }
 
 /* ---- Calendar popup dark theme ---- */
