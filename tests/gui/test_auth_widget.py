@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -738,3 +739,98 @@ class TestInvalidProperty:
     def test_discover_btn_width_unrestricted(self, auth_widget: AuthWidget) -> None:
         # setFixedWidth(80) removed; button may now grow with content.
         assert auth_widget.sa_panel.discover_btn.maximumWidth() > 80
+
+
+# ---------------------------------------------------------------------------
+# JWE-40: connection-test spinner lifecycle
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def shown_auth_widget(qtbot, mock_svc: MagicMock) -> Generator[AuthWidget, None, None]:
+    """Shown AuthWidget: the chip spinner rotates only while visible."""
+    w = AuthWidget(service=mock_svc)
+    qtbot.addWidget(w)
+    w.show()
+    qtbot.waitExposed(w)
+    yield w
+    w.stop_running_threads()
+
+
+def _slow_test_connection(barrier: threading.Event) -> Any:
+    def slow_test(config: ExportConfig) -> User:
+        barrier.wait(timeout=5.0)
+        return _FAKE_USER
+
+    return slow_test
+
+
+class TestConnectionSpinner:
+    def test_spinner_idle_before_test(self, shown_auth_widget: AuthWidget) -> None:
+        assert not shown_auth_widget.conn_chip._spinner.is_animating()
+
+    def test_click_starts_spinner(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        barrier = threading.Event()
+        mock_svc.test_connection.side_effect = _slow_test_connection(barrier)
+        _fill_sa_fields(shown_auth_widget)
+
+        shown_auth_widget.test_btn.click()
+        assert shown_auth_widget.conn_chip._spinner.is_animating()
+
+        barrier.set()
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)
+
+    def test_success_stops_spinner(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        mock_svc.test_connection.return_value = _FAKE_USER
+        _fill_sa_fields(shown_auth_widget)
+
+        shown_auth_widget.test_btn.click()
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)
+
+        assert not shown_auth_widget.conn_chip._spinner.is_animating()
+
+    def test_failure_stops_spinner(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        mock_svc.test_connection.side_effect = AuthenticationError("bad token")
+        _fill_sa_fields(shown_auth_widget)
+
+        shown_auth_widget.test_btn.click()
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)
+
+        assert not shown_auth_widget.conn_chip._spinner.is_animating()
+
+    def test_reduced_motion_click_does_not_rotate(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        barrier = threading.Event()
+        mock_svc.test_connection.side_effect = _slow_test_connection(barrier)
+        _fill_sa_fields(shown_auth_widget)
+        shown_auth_widget.conn_chip.set_motion_enabled(False)
+
+        shown_auth_widget.test_btn.click()
+        assert not shown_auth_widget.conn_chip._spinner.is_animating()
+        assert shown_auth_widget.conn_chip._spinner.isVisible()
+
+        barrier.set()
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)
+
+    def test_stop_running_threads_stops_spinner(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        barrier = threading.Event()
+        mock_svc.test_connection.side_effect = _slow_test_connection(barrier)
+        _fill_sa_fields(shown_auth_widget)
+
+        shown_auth_widget.test_btn.click()
+        assert shown_auth_widget.conn_chip._spinner.is_animating(), "must spin before stop"
+
+        barrier.set()
+        shown_auth_widget.stop_running_threads()
+        assert not shown_auth_widget.conn_chip._spinner.is_animating()
+        # Drain the queued worker signals before fixture teardown.
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)

@@ -496,12 +496,7 @@ QLabel#chipDot {
     background: %(status.ok)s;
     border-radius: 4px;
 }
-QLabel#chipSpinner {
-    background: transparent;
-    border: 2px solid rgba(34,211,238,0.22);
-    border-top-color: %(accent.base)s;
-    border-radius: 6px;
-}
+/* #chipSpinner is painted in chip.py (_Spinner, JWE-40): ring + rotating arc. */
 
 /* ---- User list (JWE-38 Commit A): container + scrollbar only.        ---- */
 /* Row content (avatar/name/email/hover/selected) is delegate-painted.  ---- */

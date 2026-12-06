@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 
 import jwe.service as _default_svc
 from jwe.config import ColumnProfile, ExportConfig
+from jwe.gui.motion import FocusGlow, motion_enabled
 from jwe.gui.theme.tokens import WINDOW_SHADOW
 from jwe.gui.widgets.auth import AuthWidget
 from jwe.gui.widgets.chip import Chip
@@ -166,6 +167,9 @@ class MainWindow(QMainWindow):
         self._export_worker.cancelled.connect(self._on_export_cancelled)
 
         self._build_ui()
+        self._focus_glow = FocusGlow(self)
+        self._motion_enabled: bool = True
+        self._apply_motion(motion_enabled(self._settings))
         self._restore_settings(initial_lang)
         self._update_export_btn()
         self._retranslate_all(self._lang)
@@ -330,6 +334,17 @@ class MainWindow(QMainWindow):
         )
 
     # ------------------------------------------------------------------
+    # Motion layer (JWE-40)
+    # ------------------------------------------------------------------
+
+    def _apply_motion(self, enabled: bool) -> None:
+        """Push the reduced-motion switch to every animated widget and effect."""
+        self._motion_enabled = enabled
+        self.status_widget.set_motion_enabled(enabled)
+        self.auth_widget.conn_chip.set_motion_enabled(enabled)
+        self._focus_glow.set_enabled(enabled)
+
+    # ------------------------------------------------------------------
     # Settings persistence
     # ------------------------------------------------------------------
 
@@ -353,6 +368,9 @@ class MainWindow(QMainWindow):
                 return
             if self._cancel_event is not None:
                 self._cancel_event.set()
+        # Motion layer teardown (JWE-40): no timer or animation outlives the window.
+        self.status_widget.stop_animations()
+        self._focus_glow.detach()
         if self._export_thread.isRunning():
             self._export_thread.quit()
             if not self._export_thread.wait(2000):

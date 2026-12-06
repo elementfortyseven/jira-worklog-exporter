@@ -591,6 +591,7 @@ class AuthWidget(QWidget):
 
     def stop_running_threads(self) -> None:
         # TODO stage 5b: graceful cancel for export worker
+        self.conn_chip.stop_animation()
         threads = [
             th for th in (self._conn_thread, self._disc_thread) if th is not None and th.isRunning()
         ]
