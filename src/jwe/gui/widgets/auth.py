@@ -41,6 +41,14 @@ _S = "auth"  # QSettings key prefix
 
 _EYE_SZ = 16  # logical px for eye-icon content area
 
+# Auth-mode segmented pill geometry. app.qss rounds #authModeBtn with 13px and
+# #authModePill with 17px -- half of these fixed heights. Qt drops QSS radii
+# whose sum exceeds the widget size (no rounding at all), so the CSS "999px"
+# pill trick draws square corners; keep the radii and heights in step.
+_AUTH_MODE_BTN_HEIGHT = 26
+_AUTH_MODE_PILL_INSET = 3  # pill layout margin around the two buttons
+_AUTH_MODE_PILL_HEIGHT = _AUTH_MODE_BTN_HEIGHT + 2 * _AUTH_MODE_PILL_INSET + 2  # + 1px border
+
 
 def _screen_dpr() -> float:
     """Return the primary screen device-pixel ratio, or 1.0 if unavailable."""
@@ -258,13 +266,17 @@ class AuthWidget(QWidget):
         # right-slot; NOT added to the outer layout here.
         pill = QFrame()
         pill.setObjectName("authModePill")
+        pill.setFixedHeight(_AUTH_MODE_PILL_HEIGHT)
         pill_layout = QHBoxLayout(pill)
-        pill_layout.setContentsMargins(3, 3, 3, 3)
+        inset = _AUTH_MODE_PILL_INSET
+        pill_layout.setContentsMargins(inset, inset, inset, inset)
         pill_layout.setSpacing(3)
         self.sa_radio = QRadioButton()
         self.sa_radio.setObjectName("authModeBtn")
+        self.sa_radio.setFixedHeight(_AUTH_MODE_BTN_HEIGHT)
         self.user_radio = QRadioButton()
         self.user_radio.setObjectName("authModeBtn")
+        self.user_radio.setFixedHeight(_AUTH_MODE_BTN_HEIGHT)
         self._mode_group = QButtonGroup(self)
         self._mode_group.addButton(self.sa_radio, 0)
         self._mode_group.addButton(self.user_radio, 1)

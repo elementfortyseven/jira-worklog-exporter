@@ -287,6 +287,98 @@ def test_qss_template_renders_without_leftover_placeholders() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Pill radii -- Qt drops a QSS border-radius whose radii sum exceeds the
+# widget size and then draws no rounding at all, so the CSS "999px" pill trick
+# renders square corners. Every pill widget therefore has a fixed height and
+# its QSS radius must be exactly half of it.
+# ---------------------------------------------------------------------------
+
+
+def _qss_radius_px(selector: str) -> int:
+    """Return the px border-radius of the app.qss block whose selector is exactly *selector*."""
+    block = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", _load_qss_template())
+    assert block is not None, f"no QSS block for {selector}"
+    radius = re.search(r"border-radius:\s*(\d+)px", block.group(1))
+    assert radius is not None, f"no px border-radius in {selector}"
+    return int(radius.group(1))
+
+
+def _fixed_height(widget: Any) -> int:
+    assert widget.minimumHeight() == widget.maximumHeight(), "pill widget needs a fixed height"
+    return int(widget.minimumHeight())
+
+
+@pytest.fixture
+def auth_widget(qtbot: Any) -> Any:
+    from unittest.mock import MagicMock
+
+    from jwe.gui.widgets.auth import AuthWidget
+
+    w = AuthWidget(service=MagicMock())
+    qtbot.addWidget(w)
+    yield w
+    w.stop_running_threads()
+
+
+def test_qss_has_no_oversized_pill_radius() -> None:
+    assert not re.search(r"border-radius:\s*999px", _load_qss_template())
+
+
+def test_chip_radius_is_half_its_height(qtbot: Any) -> None:
+    from jwe.gui.widgets.chip import Chip
+
+    w = Chip()
+    qtbot.addWidget(w)
+    assert _qss_radius_px("QFrame#chip") * 2 == _fixed_height(w)
+
+
+def test_project_chip_radius_is_half_its_height(qtbot: Any) -> None:
+    from jwe.gui.widgets.filter import ProjectChip
+
+    w = ProjectChip("PROJ", 0)
+    qtbot.addWidget(w)
+    assert _qss_radius_px("QFrame#projectChip") * 2 == _fixed_height(w)
+
+
+def test_auth_mode_pill_radius_is_half_its_height(auth_widget: Any) -> None:
+    pill = auth_widget.auth_mode_selector
+    assert _qss_radius_px("QFrame#authModePill") * 2 == _fixed_height(pill)
+
+
+def test_auth_mode_sa_button_radius_is_half_its_height(auth_widget: Any) -> None:
+    btn = auth_widget.sa_radio
+    assert _qss_radius_px("QRadioButton#authModeBtn") * 2 == _fixed_height(btn)
+
+
+def test_auth_mode_user_button_radius_is_half_its_height(auth_widget: Any) -> None:
+    btn = auth_widget.user_radio
+    assert _qss_radius_px("QRadioButton#authModeBtn") * 2 == _fixed_height(btn)
+
+
+def test_auth_mode_buttons_fit_inside_pill(auth_widget: Any) -> None:
+    # pill = buttons + 3px layout inset on both sides + 1px QSS border on both sides
+    pill_h = _fixed_height(auth_widget.auth_mode_selector)
+    btn_h = _fixed_height(auth_widget.sa_radio)
+    assert pill_h == btn_h + 2 * 3 + 2
+
+
+def test_export_progress_radius_is_half_its_height(qtbot: Any) -> None:
+    from jwe.gui.widgets.status import StatusWidget
+
+    w = StatusWidget()
+    qtbot.addWidget(w)
+    assert _qss_radius_px("QProgressBar#exportProgress") * 2 == _fixed_height(w.progress_bar)
+
+
+def test_export_progress_chunk_radius_is_half_bar_height(qtbot: Any) -> None:
+    from jwe.gui.widgets.status import StatusWidget
+
+    w = StatusWidget()
+    qtbot.addWidget(w)
+    assert _qss_radius_px("QProgressBar#exportProgress::chunk") * 2 == _fixed_height(w.progress_bar)
+
+
+# ---------------------------------------------------------------------------
 # apply_theme() — Qt tests (require QApplication via pytest-qt)
 # ---------------------------------------------------------------------------
 

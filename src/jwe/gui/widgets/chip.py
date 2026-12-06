@@ -5,6 +5,10 @@ from __future__ import annotations
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
 
 _INDICATOR_SZ = 8
+# Fixed chip height; app.qss rounds #chip with border-radius 12px (= half).
+# Qt drops QSS radii whose sum exceeds the widget size (no rounding at all),
+# so the CSS "999px" pill trick draws square corners; the two values must match.
+_CHIP_HEIGHT = 24
 
 
 class Chip(QFrame):
@@ -20,6 +24,7 @@ class Chip(QFrame):
         super().__init__(parent)
         self.setObjectName("chip")
         self.setProperty("variant", "neutral")
+        self.setFixedHeight(_CHIP_HEIGHT)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(10, 4, 10, 4)

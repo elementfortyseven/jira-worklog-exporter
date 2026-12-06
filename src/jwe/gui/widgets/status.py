@@ -110,6 +110,8 @@ class StatusWidget(QWidget):
         self.progress_bar.setObjectName("exportProgress")
         self.progress_bar.setRange(0, 0)
         self.progress_bar.setTextVisible(False)
+        # app.qss rounds the bar and its chunk with 3px (= half of this height);
+        # Qt draws no rounding at all for oversized QSS radii such as 999px.
         self.progress_bar.setFixedHeight(6)
         self.progress_bar.setVisible(False)
         outer.addWidget(self.progress_bar)
