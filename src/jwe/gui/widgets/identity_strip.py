@@ -17,6 +17,9 @@ class IdentityStrip(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("idStrip")
+        # A Python QWidget subclass gets no styled background by default, so
+        # the #idStrip gradient and bottom border would not be painted.
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._lang: str = DEFAULT_LANG
         self._display_name: str = ""
         self._account_id: str = ""

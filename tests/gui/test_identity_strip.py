@@ -35,6 +35,11 @@ class TestConstruction:
     def test_hidden_by_default(self, strip: IdentityStrip) -> None:
         assert strip.isHidden()
 
+    def test_styled_background_enabled(self, strip: IdentityStrip) -> None:
+        # Without it Qt never paints the #idStrip gradient and bottom border for
+        # a Python QWidget subclass (confirmed by an offscreen probe render).
+        assert strip.testAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+
 
 # ---------------------------------------------------------------------------
 # set_identity

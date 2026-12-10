@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFontInfo, QIcon, QImage, QTextBlockFormat
 
 from jwe.gui.theme.tokens import Accent, Status, Text
@@ -310,6 +310,11 @@ class TestFooterPhaseIdle:
 
     def test_status_label_objectname(self, widget: StatusWidget) -> None:
         assert widget.status_label.objectName() == "footerStatus"
+
+    def test_footer_styled_background_enabled(self, widget: StatusWidget) -> None:
+        # Without it Qt never paints the #exportFooter gradient and top border
+        # for a Python QWidget subclass (confirmed by an offscreen probe render).
+        assert widget.testAttribute(Qt.WidgetAttribute.WA_StyledBackground)
 
     def test_export_btn_visible_in_idle(self, widget: StatusWidget) -> None:
         assert widget.export_btn.isVisible()
