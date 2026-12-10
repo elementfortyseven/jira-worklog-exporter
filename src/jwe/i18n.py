@@ -32,11 +32,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "summary.output_path": "Output file: {path}",
         "summary.authenticated_as": "Authenticated as: {display_name} (accountId: {account_id})",
         # ------------------------------------------------------------------ status.* (generic)
-        "status.connecting": "Connecting...",
-        "status.ready": "Ready",
         "status.exporting": "Exporting...",
-        "status.cancelled": "Cancelled",
-        "status.done": "Done",
         # ------------------------------------------------------------------- app.*
         "app.title": "Jira Worklog Exporter",
         # --------------------------------------------------------------- section.*
@@ -140,11 +136,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "summary.output_path": "Ausgabedatei: {path}",
         "summary.authenticated_as": "Authentifiziert als: {display_name} (accountId: {account_id})",
         # ------------------------------------------------------------------ status.* (generic)
-        "status.connecting": "Verbindung wird hergestellt...",
-        "status.ready": "Bereit",
         "status.exporting": "Export läuft...",
-        "status.cancelled": "Abgebrochen",
-        "status.done": "Fertig",
         # ------------------------------------------------------------------- app.*
         "app.title": "Jira Worklog Exporter",
         # --------------------------------------------------------------- section.*
