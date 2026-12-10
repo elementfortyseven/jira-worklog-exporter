@@ -457,6 +457,45 @@ def test_jetbrains_mono_registered_after_apply_theme(qapp: Any) -> None:
     )
 
 
+# ---------------------------------------------------------------------------
+# Export footer (JWE-39 acceptance follow-up)
+# ---------------------------------------------------------------------------
+
+
+def test_export_footer_background_is_token_gradient() -> None:
+    """#exportFooter fades bg.card into bg.window, with no new colour literal."""
+    body = _qss_block("QWidget#exportFooter")
+    assert "qlineargradient" in body
+    assert "%(bg.card)s" in body
+    assert "%(bg.window)s" in body
+    assert "rgba(" not in body
+
+
+def test_export_footer_keeps_top_border() -> None:
+    assert "border-top: 1px solid %(line.hairline)s" in _qss_block("QWidget#exportFooter")
+
+
+def test_primary_button_large_rule_sets_prototype_padding() -> None:
+    """btn--lg padding (13px 26px) applies only via the large property."""
+    assert "padding: 13px 26px" in _qss_block('QPushButton#primaryBtn[large="true"]')
+
+
+def test_primary_button_base_rule_not_large() -> None:
+    assert "padding: 13px 26px" not in _qss_block("QPushButton#primaryBtn")
+
+
+def test_export_log_border_is_line_soft() -> None:
+    assert "border: 1px solid %(line.soft)s" in _qss_block("QTextEdit#exportLog")
+
+
+def test_export_log_has_prototype_padding() -> None:
+    assert "padding: 10px 13px" in _qss_block("QTextEdit#exportLog")
+
+
+def test_footer_status_hint_is_muted() -> None:
+    assert "color: %(text.tertiary)s" in _qss_block("QLabel#footerStatus")
+
+
 def test_font_files_exist_as_package_resources() -> None:
     """All 3 TTF files and OFL.txt must be accessible via importlib.resources."""
     fonts = importlib.resources.files("jwe.gui.theme").joinpath("fonts")

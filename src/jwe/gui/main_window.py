@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import logging
 import sys
@@ -40,6 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 import jwe.service as _default_svc
+from jwe.api.search import build_jql
 from jwe.config import ColumnProfile, ExportConfig
 from jwe.gui.motion import FocusGlow, motion_enabled
 from jwe.gui.theme.tokens import WINDOW_SHADOW
@@ -657,9 +659,29 @@ class MainWindow(QMainWindow):
         self._export_active = True
         self.status_widget.export_btn.setEnabled(False)
         self.status_widget.start_progress_display()
+        self._log_export_start(config)
         if not self._export_thread.isRunning():
             self._export_thread.start()
         self._start_export_requested.emit(config, self._cancel_event)
+
+    def _log_export_start(self, config: ExportConfig) -> None:
+        """Log the JQL the exporter will send, then the search hint."""
+        jql = ""
+        if config.from_date is not None and config.to_date is not None:
+            # The exporter raises the same ValueError for empty account IDs or
+            # a bad project key and the worker reports it via failed, so the
+            # JQL line is simply skipped here.
+            with contextlib.suppress(ValueError):
+                # Same call as exporter.run_export, so the log shows the real query.
+                jql = build_jql(
+                    config.user_account_ids,
+                    config.from_date,
+                    config.to_date,
+                    config.project_keys or None,
+                )
+        if jql:
+            self.status_widget.append_log_line(diag("status.log.jql", jql=jql), "accent")
+        self.status_widget.append_log_line(diag("status.log.searching"), "muted")
 
     def _build_config(self) -> ExportConfig:
         config = self.auth_widget.get_export_config_partial()
@@ -680,34 +702,38 @@ class MainWindow(QMainWindow):
         self._last_output_path = output_path if output_path else None
         self.status_widget.on_progress_done()
         self.status_widget.hide_cancel_btn()
+        issues, worklogs = self.status_widget.counts()
+        self.status_widget.append_log_line(
+            diag("status.log.summary", issues=issues, worklogs=worklogs), "muted"
+        )
         msg = (
             diag("status.log.export_complete", path=output_path)
             if output_path
             else diag("status.log.dry_run_complete")
         )
-        self.status_widget.append_log_line(msg)
+        self.status_widget.append_log_line(msg, "ok")
         if output_path:
             self.status_widget.show_result_buttons(output_path)
         self._update_export_btn()
 
     def _on_export_failed(self, message: str) -> None:
         self._export_active = False
-        self.status_widget.on_progress_done()
+        self.status_widget.on_progress_done(success=False)
         self.status_widget.hide_cancel_btn()
-        self.status_widget.append_log_line(diag("status.log.error", message=message))
+        self.status_widget.append_log_line(diag("status.log.error", message=message), "error")
         self._update_export_btn()
 
     def _on_cancel_clicked(self) -> None:
         if self._cancel_event is not None:
             self._cancel_event.set()
         self.status_widget.disable_cancel_btn()
-        self.status_widget.append_log_line(diag("status.log.cancelling"))
+        self.status_widget.append_log_line(diag("status.log.cancelling"), "muted")
 
     def _on_export_cancelled(self) -> None:
         self._export_active = False
-        self.status_widget.on_progress_done()
+        self.status_widget.on_progress_done(success=False)
         self.status_widget.hide_cancel_btn()
-        self.status_widget.append_log_line(diag("status.log.cancelled"))
+        self.status_widget.append_log_line(diag("status.log.cancelled"), "muted")
         self._update_export_btn()
 
     def _confirm_close_during_export(self) -> bool:

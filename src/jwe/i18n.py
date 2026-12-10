@@ -259,6 +259,9 @@ DIAGNOSTICS: dict[str, str] = {
     "status.log.dry_run_complete": "Dry run complete.",
     "status.log.cancelling": "Cancelling...",
     "status.log.cancelled": "Export cancelled.",
+    "status.log.jql": "> JQL: {jql}",
+    "status.log.searching": "  Searching matching issues …",
+    "status.log.summary": "  {issues} issues processed · {worklogs} worklogs",
 }
 
 

@@ -12,9 +12,12 @@ import pytest
 from PySide6.QtCore import QDate, QSettings, Qt
 from PySide6.QtWidgets import QListWidgetItem
 
+from jwe.api.search import build_jql
 from jwe.config import ExportConfig
 from jwe.exporter import ExportProgress, ExportResult
 from jwe.gui.main_window import MainWindow
+from jwe.gui.theme.tokens import Accent, Status, Text
+from jwe.i18n import diag
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -351,3 +354,136 @@ class TestCancelEventPassedToRunFn:
         qtbot.waitUntil(lambda: len(received) > 0, timeout=3000)
 
         assert not received[0].is_set()
+
+
+# ---------------------------------------------------------------------------
+# JWE-39 acceptance follow-up: colour-coded export log lines
+# ---------------------------------------------------------------------------
+
+
+def _log_lines(mw: MainWindow) -> list[tuple[str, str]]:
+    """(text, lower-case colour) per log line."""
+    lines: list[tuple[str, str]] = []
+    block = mw.status_widget.log_panel.document().begin()
+    while block.isValid():
+        color = block.begin().fragment().charFormat().foreground().color().name()
+        lines.append((block.text(), color))
+        block = block.next()
+    return lines
+
+
+def _config(**overrides: object) -> ExportConfig:
+    config = ExportConfig(
+        user_account_ids=["acc-1", "acc-2"],
+        from_date=date(2025, 1, 15),
+        to_date=date(2025, 2, 15),
+        project_keys=["PROJ", "SUPP"],
+    )
+    for name, value in overrides.items():
+        setattr(config, name, value)
+    return config
+
+
+class TestExportStartLogLines:
+    def test_first_line_is_the_real_jql(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        config = _config()
+        mw._log_export_start(config)
+        jql = build_jql(
+            config.user_account_ids, config.from_date, config.to_date, config.project_keys
+        )
+        assert _log_lines(mw)[0] == (diag("status.log.jql", jql=jql), Accent.BASE.lower())
+
+    def test_second_line_is_muted_search_hint(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw._log_export_start(_config())
+        assert _log_lines(mw)[1] == (diag("status.log.searching"), Text.TERTIARY.lower())
+
+    def test_no_project_clause_without_project_keys(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw._log_export_start(_config(project_keys=[]))
+        assert "project in" not in _log_lines(mw)[0][0]
+
+    def test_jql_skipped_without_users(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw._log_export_start(_config(user_account_ids=[]))
+        assert _log_lines(mw) == [(diag("status.log.searching"), Text.TERTIARY.lower())]
+
+    def test_jql_skipped_without_dates(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw._log_export_start(_config(from_date=None))
+        assert _log_lines(mw) == [(diag("status.log.searching"), Text.TERTIARY.lower())]
+
+
+class TestExportEndLogLines:
+    def test_finished_logs_muted_summary(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw.status_widget.on_progress_updated(3, 7)
+        mw._on_export_finished("/tmp/out.csv")
+        summary = (diag("status.log.summary", issues=3, worklogs=7), Text.TERTIARY.lower())
+        assert summary in _log_lines(mw)
+
+    def test_finished_logs_done_line_in_ok_colour(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_finished("/tmp/out.csv")
+        done = (diag("status.log.export_complete", path="/tmp/out.csv"), Status.OK.lower())
+        assert _log_lines(mw)[-1] == done
+
+    def test_finished_with_file_replaces_log_with_result_row(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_finished("/tmp/out.csv")
+        assert mw.status_widget.log_panel.isHidden()
+        assert not mw.status_widget._result_row.isHidden()
+
+    def test_finished_without_file_keeps_log(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_finished("")
+        assert not mw.status_widget.log_panel.isHidden()
+        assert mw.status_widget._result_row.isHidden()
+        assert _log_lines(mw)[-1] == (diag("status.log.dry_run_complete"), Status.OK.lower())
+
+    def test_finished_keeps_progress_bar(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_finished("/tmp/out.csv")
+        assert not mw.status_widget.progress_bar.isHidden()
+        assert mw.status_widget.phase == "done"
+
+    def test_failed_logs_error_line_in_err_colour(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_failed("network timeout")
+        error = (diag("status.log.error", message="network timeout"), Status.ERR.lower())
+        assert _log_lines(mw)[-1] == error
+
+    def test_failed_hides_progress_bar(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_failed("network timeout")
+        assert mw.status_widget.progress_bar.isHidden()
+        assert mw.status_widget.phase == "stopped"
+
+    def test_failed_writes_no_summary_line(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_failed("network timeout")
+        texts = [text for text, _ in _log_lines(mw)]
+        assert diag("status.log.summary", issues=0, worklogs=0) not in texts
+
+    def test_cancel_click_logs_muted_line(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_cancel_clicked()
+        assert _log_lines(mw)[-1] == (diag("status.log.cancelling"), Text.TERTIARY.lower())
+
+    def test_cancelled_logs_muted_line_and_stops(self, make_main_window) -> None:
+        mw = make_main_window(service=MagicMock())
+        mw.status_widget.start_progress_display()
+        mw._on_export_cancelled()
+        assert _log_lines(mw)[-1] == (diag("status.log.cancelled"), Text.TERTIARY.lower())
+        assert mw.status_widget.phase == "stopped"
+        assert mw.status_widget.progress_bar.isHidden()

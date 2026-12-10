@@ -117,6 +117,10 @@ QPushButton#primaryBtn:disabled {
     color: %(text.tertiary)s;
     border: 1px solid %(line.soft)s;
 }
+/* Prototype btn--lg: the idle export button (StatusWidget sets large=true). */
+QPushButton#primaryBtn[large="true"] {
+    padding: 13px 26px;
+}
 
 /* ---- Radio buttons & checkboxes ---- */
 QRadioButton, QCheckBox {
@@ -550,9 +554,18 @@ QFrame#projectChip[invalid="true"] QLabel#projectChipLabel {
 }
 
 /* ---- Export footer (JWE-39) ---- */
+/* Prototype .jwe__footer fades rgba(13,26,43,0.4) into bg.window; over */
+/* bg.window that blend lands within ~2 levels per channel of bg.card,   */
+/* so the gradient runs bg.card -> bg.window without a new literal.      */
 QWidget#exportFooter {
-    background: %(bg.window)s;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 %(bg.card)s, stop:1 %(bg.window)s);
     border-top: 1px solid %(line.hairline)s;
+}
+/* Prototype .footer__status .req: the not-ready hint is muted. */
+QLabel#footerStatus {
+    color: %(text.tertiary)s;
+    background: transparent;
 }
 QLabel#counterN {
     font-family: %(font.mono)s;
@@ -577,10 +590,13 @@ QProgressBar#exportProgress::chunk {
     background: %(accent.base)s;
     border-radius: 3px;
 }
+/* Line colours and the 1.7 line height come from TerminalLog (status.py). */
+/* font-size stays 11px: QFont pixel sizes are integers (prototype 11.5px). */
 QTextEdit#exportLog {
     background: %(bg.input)s;
-    border: 1px solid %(line.hairline)s;
+    border: 1px solid %(line.soft)s;
     border-radius: %(radius.control)s;
+    padding: 10px 13px;
     font-family: %(font.mono)s;
     font-size: 11px;
     color: %(text.secondary)s;

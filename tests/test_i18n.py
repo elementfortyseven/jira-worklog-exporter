@@ -225,6 +225,23 @@ def test_status_log_error_resolves() -> None:
     assert "something went wrong" in result
 
 
+def test_status_log_jql_resolves() -> None:
+    result = diag("status.log.jql", jql='worklogAuthor in ("acc-1")')
+    assert 'worklogAuthor in ("acc-1")' in result
+    assert result.startswith("> JQL:")
+
+
+def test_status_log_searching_resolves() -> None:
+    result = diag("status.log.searching")
+    assert "Searching" in result
+
+
+def test_status_log_summary_resolves() -> None:
+    result = diag("status.log.summary", issues=128, worklogs=814)
+    assert "128 issues" in result
+    assert "814 worklogs" in result
+
+
 @pytest.mark.parametrize("lang", ["en", "de"])
 @pytest.mark.parametrize("key", [
     "dialog.close_during_export.title",
@@ -316,6 +333,8 @@ def test_strings_placeholder_formatting(key: str, kwargs: dict[str, object], lan
     ("auth.status.discovery_failed", {"message": "timeout"}),
     ("status.log.error", {"message": "something went wrong"}),
     ("status.log.export_complete", {"path": "/out/file.csv"}),
+    ("status.log.jql", {"jql": 'worklogAuthor in ("acc-1")'}),
+    ("status.log.summary", {"issues": 3, "worklogs": 7}),
 ])
 def test_diagnostics_placeholder_formatting(key: str, kwargs: dict[str, object]) -> None:
     """diag() with the documented kwargs must not raise KeyError or IndexError."""
