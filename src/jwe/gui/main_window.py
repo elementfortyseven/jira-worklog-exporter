@@ -774,7 +774,10 @@ class MainWindow(QMainWindow):
             and self.filter_widget.is_valid()
             and self.output_widget.is_valid()
         )
-        self.status_widget.set_export_enabled(ok)
+        # The input sections stay editable during an export, so a validation
+        # change must not re-enable the button while a run is active; the
+        # finish/fail/cancel handlers clear _export_active and call this again.
+        self.status_widget.set_export_enabled(ok and not self._export_active)
         if ok:
             self.status_widget.set_status_text(t("status.label.ready", self._lang))
         else:

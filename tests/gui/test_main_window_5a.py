@@ -17,7 +17,7 @@ from jwe.config import ExportConfig
 from jwe.exporter import ExportProgress, ExportResult
 from jwe.gui.main_window import MainWindow
 from jwe.gui.theme.tokens import Accent, Status, Text
-from jwe.i18n import diag
+from jwe.i18n import diag, t
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -487,3 +487,73 @@ class TestExportEndLogLines:
         assert _log_lines(mw)[-1] == (diag("status.log.cancelled"), Text.TERTIARY.lower())
         assert mw.status_widget.phase == "stopped"
         assert mw.status_widget.progress_bar.isHidden()
+
+
+# ---------------------------------------------------------------------------
+# Export guard: validation changes during an export keep the button disabled
+# ---------------------------------------------------------------------------
+
+
+def _mark_export_active(mw: MainWindow) -> None:
+    """Flag a running export without a worker.
+
+    The fixture teardown closes the window; with an export flagged active,
+    closeEvent would open the modal close-during-export dialog and block the
+    session, so the confirmation is stubbed to accept (as in Stage 5b tests).
+    """
+    mw._export_active = True
+    mw._confirm_close_during_export = lambda: True  # type: ignore[method-assign]
+
+
+class TestExportGuardDuringExport:
+    def test_validation_change_during_export_keeps_btn_disabled(
+        self, make_main_window, tmp_path: Path
+    ) -> None:
+        mw = make_main_window(service=MagicMock())
+        _make_all_valid(mw, tmp_path)
+        _mark_export_active(mw)
+        mw.user_search_widget.selection_changed.emit()
+        assert not mw.status_widget.export_btn.isEnabled()
+
+    def test_validation_change_without_export_enables_btn(
+        self, make_main_window, tmp_path: Path
+    ) -> None:
+        mw = make_main_window(service=MagicMock())
+        _make_all_valid(mw, tmp_path)
+        mw.status_widget.export_btn.setEnabled(False)
+        mw.user_search_widget.selection_changed.emit()
+        assert mw.status_widget.export_btn.isEnabled()
+
+    def test_status_text_still_reflects_validity_during_export(
+        self, make_main_window, tmp_path: Path
+    ) -> None:
+        mw = make_main_window(service=MagicMock())
+        _make_all_valid(mw, tmp_path)
+        _mark_export_active(mw)
+        mw.user_search_widget.selection_changed.emit()
+        assert mw.status_widget.status_label.text() == t("status.label.ready", mw._lang)
+
+    def test_finish_re_enables_btn_after_guard(self, make_main_window, tmp_path: Path) -> None:
+        mw = make_main_window(service=MagicMock())
+        _make_all_valid(mw, tmp_path)
+        _mark_export_active(mw)
+        mw.status_widget.start_progress_display()
+        mw.user_search_widget.selection_changed.emit()
+        mw._on_export_finished("/tmp/out.csv")
+        assert mw.status_widget.export_btn.isEnabled()
+
+    def test_failure_re_enables_btn_after_guard(self, make_main_window, tmp_path: Path) -> None:
+        mw = make_main_window(service=MagicMock())
+        _make_all_valid(mw, tmp_path)
+        _mark_export_active(mw)
+        mw.status_widget.start_progress_display()
+        mw._on_export_failed("network timeout")
+        assert mw.status_widget.export_btn.isEnabled()
+
+    def test_cancel_re_enables_btn_after_guard(self, make_main_window, tmp_path: Path) -> None:
+        mw = make_main_window(service=MagicMock())
+        _make_all_valid(mw, tmp_path)
+        _mark_export_active(mw)
+        mw.status_widget.start_progress_display()
+        mw._on_export_cancelled()
+        assert mw.status_widget.export_btn.isEnabled()
