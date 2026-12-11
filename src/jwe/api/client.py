@@ -128,7 +128,8 @@ class JiraCloudClient:
             AuthenticationError: on HTTP 401.
             JiraPermissionError: on HTTP 403.
             NotFoundError: on HTTP 404.
-            JiraApiError: on any other non-2xx response.
+            JiraApiError: on any other non-2xx response, and on an HTTP 403
+                that says Atlassian has restricted the whole site.
         """
         url = self.url_builder.build(path)
         logger.debug("→ %s %s", method, url)
@@ -171,6 +172,14 @@ class JiraCloudClient:
             )
 
         if status == 403:
+            # The gateway answers for a suspended or locked site as a whole, so
+            # this is not about the account's permissions.
+            if "tenant is restricted" in response.text.lower():
+                raise JiraApiError(
+                    "HTTP 403 — Atlassian has restricted this site. Check that the Cloud ID "
+                    "or site URL is the right one. If it is, ask a site admin to check the "
+                    "site's status at admin.atlassian.com."
+                )
             raise JiraPermissionError(
                 f"HTTP 403 — permission denied at {url}. For Service Accounts: confirm the "
                 "account has a project role with 'View All Worklogs' permission."

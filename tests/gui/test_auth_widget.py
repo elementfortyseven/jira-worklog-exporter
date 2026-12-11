@@ -9,14 +9,17 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+import responses
 from PySide6.QtCore import QSettings, Qt
 
+from jwe import service
 from jwe.api.auth import AuthMode
 from jwe.api.client import AuthenticationError, JiraPermissionError
 from jwe.api.tenant_info import TenantInfo
 from jwe.api.user import User
 from jwe.config import ExportConfig
 from jwe.gui.widgets.auth import AuthWidget
+from jwe.i18n import t
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -263,6 +266,26 @@ class TestConnectionTest:
         assert "Permission denied" in text
         assert "scopes" in text
 
+    @responses.activate
+    def test_connect_to_restricted_site_does_not_blame_permissions(
+        self, qtbot, auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        responses.add(
+            responses.GET,
+            f"https://api.atlassian.com/ex/jira/{_FAKE_CLOUD_ID}/rest/api/3/myself",
+            json={"code": 403, "message": "Tenant is restricted: "},
+            status=403,
+        )
+        mock_svc.test_connection.side_effect = service.test_connection
+        _fill_sa_fields(auth_widget, cloud_id=_FAKE_CLOUD_ID)
+
+        qtbot.mouseClick(auth_widget.test_btn, Qt.MouseButton.LeftButton)
+        qtbot.waitUntil(lambda: auth_widget.test_btn.isEnabled(), timeout=3000)
+
+        text = auth_widget.status_label.text()
+        assert "Atlassian has restricted this site" in text
+        assert "ermission" not in text
+
     def test_connect_saves_token_when_checkbox_checked(
         self, qtbot, auth_widget: AuthWidget, mock_svc: MagicMock
     ) -> None:
@@ -336,12 +359,26 @@ class TestCloudIdDiscovery:
 
         assert "Discovery failed" in auth_widget.status_label.text()
 
-    def test_discover_btn_does_nothing_on_empty_url(
-        self, qtbot, auth_widget: AuthWidget, mock_svc: MagicMock
+    @pytest.mark.parametrize("url", ["", "   "])
+    def test_empty_url_does_not_start_discovery(
+        self, qtbot, auth_widget: AuthWidget, mock_svc: MagicMock, url: str
     ) -> None:
-        auth_widget.sa_panel.discovery_url_field.setText("")
+        auth_widget.sa_panel.discovery_url_field.setText(url)
         qtbot.mouseClick(auth_widget.sa_panel.discover_btn, Qt.MouseButton.LeftButton)
         mock_svc.discover_cloud_id.assert_not_called()
+        assert auth_widget.sa_panel.discover_btn.isEnabled()
+
+    @pytest.mark.parametrize("lang", ["en", "de"])
+    def test_empty_url_asks_for_the_site_url(
+        self, qtbot, auth_widget: AuthWidget, lang: str
+    ) -> None:
+        auth_widget.retranslate_ui(lang)
+        qtbot.mouseClick(auth_widget.sa_panel.discover_btn, Qt.MouseButton.LeftButton)
+        assert auth_widget.status_label.text() == t("auth.status.site_url_missing", lang)
+
+    def test_empty_url_focuses_the_site_url_field(self, qtbot, auth_widget: AuthWidget) -> None:
+        qtbot.mouseClick(auth_widget.sa_panel.discover_btn, Qt.MouseButton.LeftButton)
+        assert auth_widget.focusWidget() is auth_widget.sa_panel.discovery_url_field
 
 
 # ---------------------------------------------------------------------------

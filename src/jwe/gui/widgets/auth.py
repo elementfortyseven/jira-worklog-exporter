@@ -317,6 +317,9 @@ class AuthWidget(QWidget):
         self.conn_chip = Chip()
         self.conn_chip.hide()  # no label until the first test; see _show_conn_chip
         self.status_label = QLabel("")
+        # The scroll area never scrolls sideways: without wrapping, a long error
+        # message widens the whole section and its right side is cut off.
+        self.status_label.setWordWrap(True)
         test_layout.addWidget(self.test_btn)
         test_layout.addWidget(self.conn_chip)
         test_layout.addWidget(self.status_label, 1)
@@ -553,6 +556,8 @@ class AuthWidget(QWidget):
 
     def _on_discover_requested(self, site_url: str) -> None:
         if not site_url:
+            self.status_label.setText(t("auth.status.site_url_missing", self._lang))
+            self.sa_panel.discovery_url_field.setFocus()
             return
         self.sa_panel.discover_btn.setEnabled(False)
         worker = CloudIdDiscoverWorker(site_url, self._svc.discover_cloud_id)

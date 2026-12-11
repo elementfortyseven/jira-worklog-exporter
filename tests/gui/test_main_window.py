@@ -443,6 +443,27 @@ class TestIdentityStripWiring:
 # ---------------------------------------------------------------------------
 
 
+class TestLongAuthMessage:
+    """The body never scrolls sideways, so a long message has to wrap."""
+
+    @pytest.fixture
+    def window(self, qtbot, main_window: MainWindow) -> MainWindow:
+        main_window.resize(800, 600)
+        main_window.show()
+        qtbot.waitExposed(main_window)
+        main_window.auth_widget.status_label.setText("Authentication failed. " * 20)
+        qtbot.wait(50)  # let the nested layouts process their LayoutRequests
+        return main_window
+
+    def test_section_is_not_cut_off(self, window: MainWindow) -> None:
+        btn = window.auth_widget.sa_panel.discover_btn
+        assert btn.mapTo(window, btn.rect().topRight()).x() < window.width()
+
+    def test_message_is_not_cut_off(self, window: MainWindow) -> None:
+        label = window.auth_widget.status_label
+        assert label.height() >= label.heightForWidth(label.width())
+
+
 class TestSelectedChipWiring:
     """JWE-38 Commit A: 'N selected' chip on the users card head-slot."""
 

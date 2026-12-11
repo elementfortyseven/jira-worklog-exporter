@@ -74,6 +74,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "auth.status.testing": "Testing...",
         "auth.status.connected": "Connected as {display_name} ({email})",
         "auth.status.cloud_id_found": "Cloud ID found: {cloud_id}",
+        "auth.status.site_url_missing": "Enter the site URL first",
         # Connection chip
         "chip.testing": "Testing",
         "chip.connected": "Connected",
@@ -178,6 +179,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "auth.status.testing": "Wird getestet...",
         "auth.status.connected": "Verbunden als {display_name} ({email})",
         "auth.status.cloud_id_found": "Cloud-ID gefunden: {cloud_id}",
+        "auth.status.site_url_missing": "Bitte die Site-URL eintragen",
         # Connection chip
         "chip.testing": "Wird getestet",
         "chip.connected": "Verbunden",

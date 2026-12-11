@@ -119,6 +119,7 @@ def test_section_keys_resolve(key: str, lang: str) -> None:
     "auth.btn.test_connection",
     "auth.checkbox.save_token",
     "auth.status.testing",
+    "auth.status.site_url_missing",
 ])
 def test_auth_keys_resolve(key: str, lang: str) -> None:
     result = t(key, lang)

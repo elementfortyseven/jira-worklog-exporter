@@ -195,6 +195,34 @@ class TestRequestStatusMapping:
             client.request("GET", "/rest/api/3/myself")
 
     @responses.activate
+    def test_403_with_other_message_raises_permission_error(
+        self, service_account_auth: ServiceAccountAuth
+    ) -> None:
+        responses.add(
+            responses.GET, _SA_MYSELF, json={"code": 403, "message": "Forbidden"}, status=403
+        )
+        with (
+            JiraCloudClient.from_auth(service_account_auth) as client,
+            pytest.raises(JiraPermissionError),
+        ):
+            client.request("GET", "/rest/api/3/myself")
+
+    @responses.activate
+    @pytest.mark.parametrize(
+        "message", ["Tenant is restricted: ", "Tenant is restricted: suspended-payment"]
+    )
+    def test_403_restricted_site_is_not_a_permission_error(
+        self, service_account_auth: ServiceAccountAuth, message: str
+    ) -> None:
+        responses.add(responses.GET, _SA_MYSELF, json={"code": 403, "message": message}, status=403)
+        with (
+            JiraCloudClient.from_auth(service_account_auth) as client,
+            pytest.raises(JiraApiError, match="Atlassian has restricted this site") as exc_info,
+        ):
+            client.request("GET", "/rest/api/3/myself")
+        assert not isinstance(exc_info.value, JiraPermissionError)
+
+    @responses.activate
     def test_404_raises_not_found(self, service_account_auth: ServiceAccountAuth) -> None:
         responses.add(responses.GET, _SA_MYSELF, status=404)
         with (
