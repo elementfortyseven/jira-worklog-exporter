@@ -141,13 +141,13 @@ STRINGS: dict[str, dict[str, str]] = {
         "app.title": "Jira Worklog Exporter",
         # --------------------------------------------------------------- section.*
         "section.auth.title": "Authentifizierung",
-        "section.auth.subtitle": "Service-Account oder persoenlicher Token",
+        "section.auth.subtitle": "Service-Account oder persönlicher Token",
         "section.filter.title": "Datum & Projektfilter",
         "section.filter.subtitle": "Zeitraum und Projektbereich",
         "section.output.title": "Ausgabe",
         "section.output.subtitle": "Dateiformat und Speicherort",
         "section.user_search.title": "Benutzer",
-        "section.users.subtitle": "Jira-Benutzer suchen und auswaehlen",
+        "section.users.subtitle": "Jira-Benutzer suchen und auswählen",
         # ----------------------------------------------------------------- auth.*
         "auth.radio.service_account": "Service Account",
         "auth.radio.user_token": "Persönlicher API-Token",

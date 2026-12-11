@@ -1,6 +1,7 @@
 """Tests for jwe.i18n."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,17 @@ def test_key_parity_en_de() -> None:
 @pytest.mark.parametrize("key", sorted(STRINGS["en"].keys()))
 def test_all_keys_present_in_de(key: str) -> None:
     assert key in STRINGS["de"], f"Key {key!r} missing in 'de'"
+
+
+# ASCII spellings of umlauts ("persoenlich", "auswaehlen"). The lookarounds let
+# real German "ue" through ("neue", "Quelle", "aktuell").
+_TRANSLITERATED_UMLAUT = re.compile(r"ae|oe|(?<![aeq])ue(?!ll)", re.IGNORECASE)
+
+
+def test_de_strings_use_real_umlauts() -> None:
+    texts = {key: re.sub(r"\{[^}]*\}", "", text) for key, text in STRINGS["de"].items()}
+    offenders = {key: text for key, text in texts.items() if _TRANSLITERATED_UMLAUT.search(text)}
+    assert offenders == {}
 
 
 # -- New 6a tests: verify every namespace resolves in both languages ----------
