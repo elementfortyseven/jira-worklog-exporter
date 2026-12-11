@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import requests
 
-from jwe.api.url_builder import validate_site_url
+from jwe.api.url_builder import normalize_site_url, validate_site_url
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def discover_cloud_id(site_url: str, timeout: float = DISCOVERY_TIMEOUT_SECONDS)
 
     Args:
         site_url: The site's base URL, e.g. ``https://acme.atlassian.net``
-            (no trailing slash, no path).
+            (no path). A missing ``https://`` and a trailing slash are fixed.
         timeout: HTTP timeout in seconds.
 
     Returns:
@@ -56,8 +56,9 @@ def discover_cloud_id(site_url: str, timeout: float = DISCOVERY_TIMEOUT_SECONDS)
         TenantInfoError: if the endpoint is unreachable, returns a non-200,
             or omits the ``cloudId`` field.
     """
+    site_url = normalize_site_url(site_url)
     validate_site_url(site_url)
-    url = f"{site_url.rstrip('/')}/_edge/tenant_info"
+    url = f"{site_url}/_edge/tenant_info"
 
     logger.debug("Discovering cloud ID via %s", url)
     try:

@@ -14,7 +14,12 @@ from jwe.api.auth import (
     ServiceAccountAuth,
     UserTokenAuth,
 )
-from jwe.api.url_builder import URLBuilder, validate_cloud_id, validate_site_url
+from jwe.api.url_builder import (
+    URLBuilder,
+    normalize_site_url,
+    validate_cloud_id,
+    validate_site_url,
+)
 
 
 class TestURLBuilderForServiceAccount:
@@ -140,3 +145,41 @@ class TestValidators:
     def test_validate_site_url_rejects_bad(self, invalid: str) -> None:
         with pytest.raises(ValueError):
             validate_site_url(invalid)
+
+
+class TestNormalizeSiteUrl:
+    @pytest.mark.parametrize(
+        "typed",
+        [
+            "https://acme.atlassian.net",
+            "https://acme.atlassian.net/",
+            "https://acme.atlassian.net//",
+            "acme.atlassian.net",
+            "acme.atlassian.net/",
+            "  https://acme.atlassian.net \n",
+        ],
+    )
+    def test_common_spellings_become_the_site_url(self, typed: str) -> None:
+        assert normalize_site_url(typed) == "https://acme.atlassian.net"
+
+    @pytest.mark.parametrize("empty", ["", "   "])
+    def test_empty_input_stays_empty(self, empty: str) -> None:
+        assert normalize_site_url(empty) == ""
+
+    @pytest.mark.parametrize(
+        "typed",
+        [
+            "http://acme.atlassian.net/",  # http is not upgraded
+            "acme.atlassian.net/jira",  # path
+            "acme.atlassian.net:8080",  # port
+            "evil.com/acme.atlassian.net",  # allowlisted host only in the path
+            "acme.atlassian.net.evil.com",  # suffix attack
+            "acme.atlassian.net@evil.com",  # userinfo attack
+            "//acme.atlassian.net",  # scheme-relative
+            "javascript:acme.atlassian.net",  # scheme without //
+        ],
+    )
+    def test_result_still_has_to_pass_the_allowlist(self, typed: str) -> None:
+        # Security control (JWE-22): normalising must not widen what validation accepts.
+        with pytest.raises(ValueError, match="Invalid site_url"):
+            validate_site_url(normalize_site_url(typed))

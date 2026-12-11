@@ -62,6 +62,20 @@ class TestDiscoverCloudId:
         with pytest.raises(TenantInfoError, match="non-JSON"):
             discover_cloud_id("https://acme.atlassian.net")
 
+    @responses.activate
+    @pytest.mark.parametrize(
+        "typed", ["https://acme.atlassian.net/", "acme.atlassian.net", " acme.atlassian.net/ "]
+    )
+    def test_common_spellings_are_accepted(self, typed: str) -> None:
+        responses.add(
+            responses.GET,
+            "https://acme.atlassian.net/_edge/tenant_info",
+            json={"cloudId": "1a11d016-8984-4c3e-b9ab-142dd06acb1b"},
+            status=200,
+        )
+
+        assert discover_cloud_id(typed).cloud_id == "1a11d016-8984-4c3e-b9ab-142dd06acb1b"
+
     def test_invalid_site_url_rejected_before_request(self) -> None:
         # No responses.add — if we made an HTTP request, it would fail loudly.
         with pytest.raises(ValueError, match="Invalid site_url"):
@@ -72,6 +86,8 @@ class TestDiscoverCloudId:
         [
             "https://acme.atlassian.net.evil.com",  # suffix attack
             "https://acme.atlassian.net@evil.com",  # userinfo attack
+            "acme.atlassian.net.evil.com/",  # suffix attack, scheme and slash normalised
+            "acme.atlassian.net@evil.com/",  # userinfo attack, scheme and slash normalised
         ],
     )
     def test_bypass_attempts_rejected_before_request(self, bypass_url: str) -> None:

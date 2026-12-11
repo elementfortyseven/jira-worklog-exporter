@@ -37,6 +37,18 @@ def validate_cloud_id(cloud_id: str) -> None:
         )
 
 
+def normalize_site_url(site_url: str) -> str:
+    """Return a typed site URL with ``https://`` added and trailing slashes removed.
+
+    This only tidies user input. The result still has to pass
+    :func:`validate_site_url`, which enforces the JWE-22 allowlist.
+    """
+    site_url = site_url.strip().rstrip("/")
+    if site_url and "://" not in site_url:
+        return f"https://{site_url}"
+    return site_url
+
+
 def validate_site_url(site_url: str) -> None:
     """Validate that ``site_url`` is a well-formed Atlassian site URL.
 
