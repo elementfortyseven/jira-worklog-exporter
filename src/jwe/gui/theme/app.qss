@@ -353,6 +353,12 @@ QPushButton#ghostBtn:disabled {
     border-color: %(line.soft)s;
 }
 
+/* ---- User shuttle buttons ---- */
+/* Fixed 40px wide: the base 16px side padding would leave 6px and clip the label. */
+QPushButton#shuttleBtn {
+    padding: 9px 0px;
+}
+
 /* ---- Segmented auth-mode control (styled QRadioButtons as pill) ---- */
 /* Pill radii are half of the fixed heights set in Python (auth.py: pill 34, */
 /* buttons 26; chip.py 24; filter.py 24; status.py bar 6). Qt drops radii    */

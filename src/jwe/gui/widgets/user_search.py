@@ -283,6 +283,7 @@ class UserSearchWidget(QWidget):
         self.btn_rem_one = QPushButton()
         self.btn_rem_all = QPushButton()
         for btn in (self.btn_add_one, self.btn_add_all, self.btn_rem_one, self.btn_rem_all):
+            btn.setObjectName("shuttleBtn")
             btn.setFixedWidth(40)
             btn_layout.addWidget(btn)
         shuttle_layout.addWidget(btn_widget)

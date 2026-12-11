@@ -409,6 +409,34 @@ def test_auth_mode_indicator_has_own_background() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Shuttle buttons -- 40px wide, so the base QPushButton padding (16px a side)
+# leaves 6px for the label and clips it.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["btn_add_one", "btn_add_all", "btn_rem_one", "btn_rem_all"])
+def test_shuttle_button_has_room_for_its_label(qtbot: Any, qapp: Any, name: str) -> None:
+    from PySide6.QtWidgets import QStyle, QStyleOptionButton
+
+    from jwe.gui.theme import apply_theme
+    from jwe.gui.widgets.user_search import UserSearchWidget
+
+    apply_theme(qapp)
+    w = UserSearchWidget()
+    qtbot.addWidget(w)
+    btn = getattr(w, name)
+    btn.ensurePolished()
+    btn.resize(btn.sizeHint())
+    opt = QStyleOptionButton()
+    btn.initStyleOption(opt)
+
+    contents = btn.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, opt, btn)
+
+    assert btn.width() == 40
+    assert contents.width() >= btn.fontMetrics().horizontalAdvance(btn.text())
+
+
+# ---------------------------------------------------------------------------
 # apply_theme() — Qt tests (require QApplication via pytest-qt)
 # ---------------------------------------------------------------------------
 
