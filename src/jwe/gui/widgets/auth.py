@@ -41,6 +41,9 @@ _S = "auth"  # QSettings key prefix
 
 _EYE_SZ = 16  # logical px for eye-icon content area
 
+# Connection-chip label keys by chip variant.
+_CONN_CHIP_KEYS = {"testing": "chip.testing", "ok": "chip.connected", "error": "chip.error"}
+
 # Auth-mode segmented pill geometry. app.qss rounds #authModeBtn with 13px and
 # #authModePill with 17px -- half of these fixed heights. Qt drops QSS radii
 # whose sum exceeds the widget size (no rounding at all), so the CSS "999px"
@@ -312,6 +315,7 @@ class AuthWidget(QWidget):
         test_layout.setContentsMargins(0, 0, 0, 0)
         self.test_btn = QPushButton()
         self.conn_chip = Chip()
+        self.conn_chip.hide()  # no label until the first test; see _show_conn_chip
         self.status_label = QLabel("")
         test_layout.addWidget(self.test_btn)
         test_layout.addWidget(self.conn_chip)
@@ -496,7 +500,7 @@ class AuthWidget(QWidget):
 
     def _on_test_connection_clicked(self) -> None:
         self.test_btn.setEnabled(False)
-        self.conn_chip.set_state("testing", t("chip.testing", self._lang))
+        self._show_conn_chip("testing")
         self.status_label.setText(t("auth.status.testing", self._lang))
         config = self.get_export_config_partial()
         self._last_test_config = config  # stored so _on_conn_finished can emit it
@@ -516,7 +520,7 @@ class AuthWidget(QWidget):
         thread.start()
 
     def _on_conn_finished(self, display_name: str, email: str, account_id: str) -> None:
-        self.conn_chip.set_state("ok", t("chip.connected", self._lang))
+        self._show_conn_chip("ok")
         self.status_label.setText("")
         if self.save_token_cb.isChecked():
             identifier = self._current_identifier()
@@ -530,9 +534,13 @@ class AuthWidget(QWidget):
             self.connection_verified.emit(self._last_test_config)
 
     def _on_conn_failed(self, message: str) -> None:
-        self.conn_chip.set_state("error", t("chip.error", self._lang))
+        self._show_conn_chip("error")
         self.status_label.setText(message)
         self._verified = False
+
+    def _show_conn_chip(self, variant: str) -> None:
+        self.conn_chip.set_state(variant, t(_CONN_CHIP_KEYS[variant], self._lang))
+        self.conn_chip.show()
 
     def _on_conn_worker_done(self) -> None:
         self.test_btn.setEnabled(True)
@@ -657,9 +665,8 @@ class AuthWidget(QWidget):
         self.test_btn.setText(t("auth.btn.test_connection", lang))
         # Re-translate the connection chip's current state label (JWE-37) so a
         # live DE/EN toggle updates a persistent testing/ok/error chip.
-        _chip_keys = {"testing": "chip.testing", "ok": "chip.connected", "error": "chip.error"}
         _variant = self.conn_chip.property("variant")
-        if _variant in _chip_keys:
-            self.conn_chip.set_state(_variant, t(_chip_keys[_variant], lang))
+        if _variant in _CONN_CHIP_KEYS:
+            self.conn_chip.set_state(_variant, t(_CONN_CHIP_KEYS[_variant], lang))
         self.sa_panel.retranslate_ui(lang)
         self.user_panel.retranslate_ui(lang)

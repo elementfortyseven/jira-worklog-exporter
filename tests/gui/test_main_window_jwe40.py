@@ -197,6 +197,7 @@ class TestCloseEventStopsMotion:
     def test_close_stops_conn_spinner(self, shown_window: MainWindow) -> None:
         chip = shown_window.auth_widget.conn_chip
         chip.set_state("testing", "Testing")
+        chip.show()  # hidden until the first connection test
         assert chip._spinner.is_animating(), "spinner must run before close"
         shown_window.close()
         assert not chip._spinner.is_animating()

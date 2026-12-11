@@ -765,6 +765,58 @@ def _slow_test_connection(barrier: threading.Event) -> Any:
     return slow_test
 
 
+class TestConnectionChipVisibility:
+    """The chip has no label before the first test, so it must not show an empty pill."""
+
+    def test_hidden_before_first_test(self, shown_auth_widget: AuthWidget) -> None:
+        assert not shown_auth_widget.conn_chip.isVisible()
+
+    def test_language_switch_keeps_untested_chip_hidden(
+        self, shown_auth_widget: AuthWidget
+    ) -> None:
+        shown_auth_widget.retranslate_ui("de")
+        assert not shown_auth_widget.conn_chip.isVisible()
+
+    def test_filling_fields_keeps_untested_chip_hidden(self, shown_auth_widget: AuthWidget) -> None:
+        _fill_sa_fields(shown_auth_widget)
+        assert not shown_auth_widget.conn_chip.isVisible()
+
+    def test_visible_while_testing(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        barrier = threading.Event()
+        mock_svc.test_connection.side_effect = _slow_test_connection(barrier)
+        _fill_sa_fields(shown_auth_widget)
+
+        shown_auth_widget.test_btn.click()
+        assert shown_auth_widget.conn_chip.isVisible()
+
+        barrier.set()
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)
+
+    def test_visible_after_success(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        mock_svc.test_connection.return_value = _FAKE_USER
+        _fill_sa_fields(shown_auth_widget)
+
+        shown_auth_widget.test_btn.click()
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)
+
+        assert shown_auth_widget.conn_chip.isVisible()
+
+    def test_visible_after_failure(
+        self, qtbot, shown_auth_widget: AuthWidget, mock_svc: MagicMock
+    ) -> None:
+        mock_svc.test_connection.side_effect = AuthenticationError("bad token")
+        _fill_sa_fields(shown_auth_widget)
+
+        shown_auth_widget.test_btn.click()
+        qtbot.waitUntil(lambda: shown_auth_widget.test_btn.isEnabled(), timeout=3000)
+
+        assert shown_auth_widget.conn_chip.isVisible()
+
+
 class TestConnectionSpinner:
     def test_spinner_idle_before_test(self, shown_auth_widget: AuthWidget) -> None:
         assert not shown_auth_widget.conn_chip._spinner.is_animating()
